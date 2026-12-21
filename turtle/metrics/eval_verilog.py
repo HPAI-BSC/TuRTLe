@@ -131,16 +131,18 @@ def eval_verilog_eval(
 
     out = execution_result.stdout
     err = execution_result.stderr.lower()
-    match = re.search(r"Mismatches: ([0-9]*) in ([0-9]*) samples", out)
+    matches = re.findall(
+        r"^Mismatches: ([0-9]+) in ([0-9]+) samples\r?$", out, re.MULTILINE
+    )
     if "syntax error" in err:
         result_dict["result"] = "failed: syntax error in simulation."
         result_dict["passfail"] = "R"
     elif len(err) > 0:
         result_dict["result"] = "failed: runtime error during simulation."
         result_dict["passfail"] = "R"
-    elif match:
-        cor, tot = [int(i) for i in match.groups()]
-        if cor == 0:
+    elif len(matches) == 1:
+        cor, tot = map(int, matches[0])
+        if cor == 0 and tot > 0:
             result_dict["func_passed"] = True
             result_dict["passed"] = True
             result_dict["result"] = "passed"
